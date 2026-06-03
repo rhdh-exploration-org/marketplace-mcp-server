@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marketplace-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: marketplace-mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: marketplace-mcp-server
+  template:
+    metadata:
+      labels:
+        app: marketplace-mcp-server
+    spec:
+      containers:
+        - name: mcp-server
+          image: image-registry.openshift-image-registry.svc:5000/mcp-servers/marketplace-mcp-server:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: API_BASE_URL
+              value: https://localhost:8080
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: marketplace-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: marketplace-mcp-server
+spec:
+  selector:
+    app: marketplace-mcp-server
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: marketplace-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: marketplace-mcp-server
+spec:
+  to:
+    kind: Service
+    name: marketplace-mcp-server
+  port:
+    targetPort: 8000
+  tls:
+    termination: edge
